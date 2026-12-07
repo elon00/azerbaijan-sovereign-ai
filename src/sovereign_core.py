@@ -1,10 +1,8 @@
-"""
-Azerbaijan Sovereign Core Engine
-Provides sovereign identity anchoring, treasury clearing, and multilateral interoperability.
-"""
+"""Local identity records; external settlement and anchoring are unavailable."""
 import hashlib
+import math
 import time
-from typing import Dict, Any, Optional
+
 
 class SovereignNode:
     def __init__(self, country_name: str, iso2: str, iso3: str, capital: str, region: str):
@@ -14,34 +12,30 @@ class SovereignNode:
         self.capital = capital
         self.region = region
         self.state_root = hashlib.sha256(f"{iso3}:{country_name}:genesis".encode()).hexdigest()
-        self.status = "ONLINE"
+        self.status = "LOCAL_ONLY"
         self.epoch = 1
 
-    def create_citizen_did(self, national_id_hash: str) -> Dict[str, Any]:
-        """Issues a zero-knowledge sovereign Decentralized Identifier (DID)."""
-        did_string = f"did:sovereign:{self.iso3.lower()}:{national_id_hash[:16]}"
+    def create_citizen_did(self, national_id_hash: str) -> dict:
+        if not isinstance(national_id_hash, str) or len(national_id_hash) != 64:
+            raise ValueError("Expected a 32-byte identifier hash encoded as hex")
+        try:
+            raw_identifier = bytes.fromhex(national_id_hash)
+            if len(raw_identifier) != 32:
+                raise ValueError("Identifier hash must encode exactly 32 bytes")
+        except ValueError as exc:
+            raise ValueError("Identifier hash must be hexadecimal") from exc
+        did_string = f"did:sovereign:{self.iso3.lower()}:{national_id_hash.lower()}"
         commitment = hashlib.sha256(f"{did_string}:{self.state_root}".encode()).hexdigest()
         return {
             "did": did_string,
             "country": self.country_name,
             "iso3": self.iso3,
-            "pedersen_commitment": commitment,
+            "sha256_commitment": commitment,
             "issued_at": int(time.time()),
-            "status": "VALID_AND_ACTIVE"
+            "status": "LOCAL_DID_DRAFT_UNANCHORED",
         }
 
-    def execute_sovereign_settlement(self, counterparty_iso3: str, amount_sdr: float, purpose: str) -> Dict[str, Any]:
-        """Executes a cross-border multilateral sovereign clearing operation."""
-        if amount_sdr <= 0:
-            raise ValueError("Settlement amount must be positive.")
-        tx_hash = hashlib.sha256(f"{self.iso3}:{counterparty_iso3}:{amount_sdr}:{purpose}:{time.time()}".encode()).hexdigest()
-        self.epoch += 1
-        return {
-            "tx_hash": tx_hash,
-            "source_nation": self.iso3,
-            "counterparty_nation": counterparty_iso3,
-            "amount_sdr": amount_sdr,
-            "purpose": purpose,
-            "epoch": self.epoch,
-            "status": "SETTLED_FAIL_CLOSED"
-        }
+    def execute_sovereign_settlement(self, counterparty_iso3: str, amount_sdr: float, purpose: str) -> dict:
+        if not math.isfinite(amount_sdr) or amount_sdr <= 0:
+            raise ValueError("Settlement amount must be finite and positive")
+        raise NotImplementedError("No settlement adapter or finality evidence is configured")

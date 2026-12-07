@@ -71,7 +71,7 @@ jobs:
       - name: Lint & Syntax Check
         run: python -m compileall -q .
       - name: Run test suite
-        run: if [ -d "tests" ]; then pytest -q || python -m unittest discover -s tests; fi
+        run: if [ -d "tests" ]; then python -m pytest -q; fi
 
   rust-solana-ci:
     name: Rust & Solana Program Gate
@@ -97,6 +97,13 @@ jobs:
         if: ${{ needs.detect-stacks.outputs.has_node == 'true' }}
         with:
           node-version: "22"
+      - uses: actions/setup-python@v5
+        if: ${{ needs.detect-stacks.outputs.has_python == 'true' }}
+        with:
+          python-version: "3.11"
+      - name: Install Python dependencies used by package scripts
+        if: ${{ needs.detect-stacks.outputs.has_python == 'true' }}
+        run: python -m pip install -r requirements.txt pytest==9.1.1
       - name: Node Tests
         if: ${{ needs.detect-stacks.outputs.has_node == 'true' }}
         run: |

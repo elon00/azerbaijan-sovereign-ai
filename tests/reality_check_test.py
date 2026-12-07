@@ -1,60 +1,86 @@
-"""
-Reality Check Test Suite for Azerbaijan Sovereign Node
-Verifies 100/100 system invariants: Smoke test, sanity test, regression test, PQC, and Conway consensus.
-"""
-import sys
-import os
-sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
+"""Cryptographic and fail-closed regressions for local identity prototypes."""
+import pytest
 
-import unittest
-from src.sovereign_core import SovereignNode
 from src.pqc_layer import SovereignPqcEngine
-from src.conway_consensus import ConwayConsensusGrid
+from src.sovereign_core import SovereignNode
 from src.x402_telemetry import X402SovereignGateway
 
-class TestSovereignNode(unittest.TestCase):
-    def setUp(self):
-        self.node = SovereignNode(
-            country_name="Azerbaijan",
-            iso2="AZ",
-            iso3="AZE",
-            capital="Baku",
-            region="West Asia"
-        )
-        self.pqc = SovereignPqcEngine("AZE")
-        self.conway = ConwayConsensusGrid()
-        self.x402 = X402SovereignGateway("AZE")
 
-    def test_01_smoke_node_initialization(self):
-        self.assertEqual(self.node.status, "ONLINE")
-        self.assertEqual(self.node.iso3, "AZE")
-        self.assertEqual(len(self.node.state_root), 64)
+def node():
+    return SovereignNode("Unit Test", "TT", "TST", "Test", "Test")
 
-    def test_02_sanity_citizen_did_issuance(self):
-        did = self.node.create_citizen_did("0123456789abcdef0123456789abcdef")
-        self.assertTrue(did["did"].startswith("did:sovereign:aze:"))
-        self.assertEqual(did["status"], "VALID_AND_ACTIVE")
 
-    def test_03_sovereign_cross_border_settlement(self):
-        tx = self.node.execute_sovereign_settlement("IMF", 1500000.0, "Infrastructure SDR tranche")
-        self.assertEqual(tx["status"], "SETTLED_FAIL_CLOSED")
-        self.assertEqual(tx["amount_sdr"], 1500000.0)
+def test_node_reports_local_state_without_anchoring_claims():
+    subject = node()
+    assert subject.status == "LOCAL_ONLY"
+    first = subject.create_citizen_did("01" * 32)
+    second = subject.create_citizen_did("01" * 8 + "02" * 24)
+    assert first["status"] == "LOCAL_DID_DRAFT_UNANCHORED"
+    assert first["did"] != second["did"]
+    assert "sha256_commitment" in first
+    assert "pedersen_commitment" not in first
 
-    def test_04_pqc_keypair_and_encapsulation(self):
-        kp = self.pqc.generate_sovereign_keypair()
-        self.assertEqual(kp["kem"], "ML-KEM-768")
-        res = self.pqc.encapsulate_secret(kp["public_key_hex"])
-        self.assertEqual(res["status"], "ENCAPSULATED_PQC_SECURE")
 
-    def test_05_conway_consensus_liveness(self):
-        live_cells = self.conway.step()
-        self.assertGreater(live_cells, 0)
+@pytest.mark.parametrize("identifier", ["", "01" * 16, "g" * 64, " " * 64])
+def test_identifier_hash_requires_32_real_bytes(identifier):
+    with pytest.raises(ValueError):
+        node().create_citizen_did(identifier)
 
-    def test_06_x402_payment_challenge_and_verification(self):
-        challenge = self.x402.generate_payment_challenge("/telemetry/customs")
-        self.assertEqual(challenge["status"], 402)
-        proof = "a" * 64
-        self.assertTrue(self.x402.verify_payment_proof(proof))
 
-if __name__ == "__main__":
-    unittest.main()
+def test_settlement_without_adapter_does_not_fabricate_a_receipt_or_mutate_state():
+    subject = node()
+    before = (subject.epoch, subject.state_root)
+    with pytest.raises(NotImplementedError):
+        subject.execute_sovereign_settlement("TST", 1, "unit-test")
+    assert (subject.epoch, subject.state_root) == before
+
+
+@pytest.mark.parametrize("amount", [0, -1, float("nan"), float("inf")])
+def test_invalid_settlement_amounts_are_rejected(amount):
+    with pytest.raises(ValueError):
+        node().execute_sovereign_settlement("TST", amount, "unit-test")
+
+
+def test_real_mlkem768_roundtrip_sizes_and_wrong_recipient():
+    sender = SovereignPqcEngine("TST")
+    recipient = SovereignPqcEngine("TST")
+    public = recipient.generate_sovereign_keypair()
+    assert len(bytes.fromhex(public["public_key_hex"])) == 1184
+    assert len(bytes.fromhex(public["signature_public_key_hex"])) == 1952
+    encapsulated = sender.encapsulate_secret(public["public_key_hex"])
+    ciphertext = encapsulated["ciphertext_hex"]
+    secret = encapsulated["shared_secret_hex"]
+    assert len(bytes.fromhex(ciphertext)) == 1088
+    assert len(bytes.fromhex(secret)) == 32
+    assert recipient.decapsulate_secret(ciphertext) == secret
+    assert sender.decapsulate_secret(ciphertext) != secret
+    damaged = bytes.fromhex(ciphertext)
+    damaged = bytes([damaged[0] ^ 1]) + damaged[1:]
+    assert recipient.decapsulate_secret(damaged.hex()) != secret
+
+
+@pytest.mark.parametrize("key", ["", "aa" * 32, "aa" * 1183])
+def test_hashes_are_not_mlkem_public_keys(key):
+    with pytest.raises(ValueError):
+        SovereignPqcEngine("TST").encapsulate_secret(key)
+
+
+def test_real_mldsa65_signatures_reject_forgery_wrong_keys_and_tampering():
+    signer = SovereignPqcEngine("TST")
+    public = signer.generate_sovereign_keypair()["signature_public_key_hex"]
+    signature = signer.sign(b"unit-test message")
+    assert len(bytes.fromhex(signature)) == 3309
+    assert signer.verify(b"unit-test message", signature, public)
+    assert not signer.verify(b"changed message", signature, public)
+    assert not signer.verify(b"unit-test message", "aa" * 32, public)
+    other = SovereignPqcEngine("TST").generate_sovereign_keypair()["signature_public_key_hex"]
+    assert not signer.verify(b"unit-test message", signature, other)
+
+
+def test_unconfigured_payment_backend_is_unavailable_and_rejects_hashes():
+    gateway = X402SovereignGateway("TST")
+    challenge = gateway.generate_payment_challenge("/unit-test-resource")
+    assert challenge["status"] == 503
+    assert challenge["payment_enabled"] is False
+    for forged in ["a" * 64, "0x" + "b" * 64, "", None]:
+        assert gateway.verify_payment_proof(forged) is False
