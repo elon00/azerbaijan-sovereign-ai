@@ -63,27 +63,32 @@ jobs:
     name: Smart Contract Invariants & Test Suite
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-
-      - name: Install Foundry (if Solidity contracts present)
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: foundry-rs/foundry-toolchain@v1
+        if: ${{ hashFiles('foundry.toml') != '' }}
+        with:
+          version: v1.9.0
+      - name: Execute Solidity regressions
+        if: ${{ hashFiles('foundry.toml') != '' }}
+        run: forge test -vvv
+      - uses: actions/setup-python@v5
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        with:
+          python-version: "3.11"
+      - name: Install Python test dependencies
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: python -m pip install -r requirements.txt pytest==9.1.1
+      - uses: actions/setup-node@v4
+        if: ${{ hashFiles('package.json') != '' }}
+        with:
+          node-version: "24"
+      - name: Execute Node package test script
+        if: ${{ hashFiles('package.json') != '' }}
         run: |
-          if [ -d "contracts" ] && [ -f "foundry.toml" ]; then
-            curl -L https://foundry.paradigm.xyz | bash
-            export PATH="$HOME/.foundry/bin:$PATH"
-            foundryup
-            echo "[+] Running forge test..."
-            forge test -vvv
-          else
-            echo "[i] Skipping EVM contract execution (Ecosystem isolated or non-EVM domain)."
-          fi
-
-      - name: Run Node / Python Test Suite (if present)
-        run: |
-          if [ -f "package.json" ]; then
-            npm test || echo "[i] package.json has no test script."
-          fi
-          if [ -f "requirements.txt" ] && [ -d "tests" ]; then
-            pip install pytest
-            pytest tests/ || echo "[i] Python test execution completed."
-          fi
+          if [ -f package-lock.json ]; then npm ci; else npm install; fi
+          npm test
+      - name: Execute full Python suite
+        if: ${{ hashFiles('requirements.txt') != '' }}
+        run: python -m pytest -q

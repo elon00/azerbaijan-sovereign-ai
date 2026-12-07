@@ -1,0 +1,127 @@
+{
+  "production_ready": false,
+  "validation_version": 3,
+  "audited_parent": "936aa910d33b4b7e13c52b9846000180c2edb8e2",
+  "proposed_patch_sha256": "e65cf7d13e0d4c347e3d467d15aa8475fb3b89bd94741f5420bac091931e55ce",
+  "validation_url": "https://github.com/elon00/qmoosa-1000/actions/runs/47768014655",
+  "job_id": 146457656240,
+  "scope": [
+    "full Python suite",
+    "ruff including I/UP/EXE",
+    "pip consistency"
+  ],
+  "tests": {
+    "command": [
+      "/home/runner/work/_temp/qmoosa-validation-envs/3760d9f77d38628bd1d56a705ef0a06e3f12a1556be021cc6d4b13c06574ffd0/bin/python",
+      "-m",
+      "pytest",
+      "-q",
+      "--import-mode=importlib"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 0.182,
+    "output_sha256": "d7bdabb3e3edbfb67ad5bec5f31715a2491c085d687c3885395e58b8c2dc44be",
+    "tail": "................                                                         [100%]\n16 passed in 0.04s\n"
+  },
+  "lint": {
+    "command": [
+      "/opt/hostedtoolcache/Python/3.11.18/x64/bin/python",
+      "-m",
+      "ruff",
+      "check",
+      ".",
+      "--extend-select",
+      "I,UP,EXE",
+      "--target-version",
+      "py311"
+    ],
+    "returncode": 0,
+    "elapsed_seconds": 0.022,
+    "output_sha256": "82b3e6a6c090a57601d22943bd23fca9218d1031dbe5a7b754092f9a156b4f18",
+    "tail": "All checks passed!\n"
+  },
+  "crypto_version": "51.0.1",
+  "entries": [
+    {
+      "path": ".github/workflows/codeql-reality-check.yml",
+      "mode": "100644",
+      "sha": "09fa75992c9d9445a7578f122e50d6f48bf6a121"
+    },
+    {
+      "path": ".github/workflows/dapp-ci.yml",
+      "mode": "100644",
+      "sha": "fa4aca420333d518b7e269d379f974ff4cdcc265"
+    },
+    {
+      "path": ".github/workflows/global-readiness.yml",
+      "mode": "100644",
+      "sha": "e4a31a80f74f5c020ccc859ab84a1d28d97071c3"
+    },
+    {
+      "path": ".github/workflows/testnet-mainnet-deploy.yml",
+      "mode": "100644",
+      "sha": "879a4f337681d180b2ecb83612eb6f966cdadf2f"
+    },
+    {
+      "path": "SECURITY_READINESS.json",
+      "mode": "100644",
+      "sha": "bcd9f3d4abd47eaa079473566f4e7b9a5a378aab"
+    },
+    {
+      "path": "package.json",
+      "mode": "100644",
+      "sha": "b668ee0491a713fb215e135b57ef3e929edca26a"
+    },
+    {
+      "path": "pytest.ini",
+      "mode": "100644",
+      "sha": "d5a7e9503eeb1ea9872a8d71e2f4673c6dcd93c8"
+    },
+    {
+      "path": "requirements.txt",
+      "mode": "100644",
+      "sha": "0dfab2a21f7b1c3bccd5469eb5746593714524e7"
+    },
+    {
+      "path": "scripts/rea_inspector.py",
+      "mode": "100644",
+      "sha": "f401d5468cac53ef9f9a8639cfc59c5480f91483"
+    },
+    {
+      "path": "scripts/rsi_engine.py",
+      "mode": "100644",
+      "sha": "c804f42939ed6ac45be91f0c4782c6d9906a1a0b"
+    },
+    {
+      "path": "src/pqc_layer.py",
+      "mode": "100644",
+      "sha": "fcf466b4b88d9a521b00c4915520c5479c5a87bf"
+    },
+    {
+      "path": "src/sovereign_core.py",
+      "mode": "100644",
+      "sha": "6307413ca5eb77b35799060251e1718fb5c77d2a"
+    },
+    {
+      "path": "src/x402_telemetry.py",
+      "mode": "100644",
+      "sha": "8d60416687419c17cc659d04999a772973587472"
+    },
+    {
+      "path": "tests/reality_check_harness.py",
+      "mode": "100755",
+      "sha": "97a7fed27e5562faa33b6806d8f69d3bc5fc5fde"
+    },
+    {
+      "path": "tests/reality_check_test.py",
+      "mode": "100644",
+      "sha": "453c8ab7bb8c50a4967ca9b284b72dc2c2f8d3a9"
+    },
+    {
+      "path": "tools/require_release_evidence.py",
+      "mode": "100644",
+      "sha": "95595954cfdbc25123b8124e42d781202d4b00d6"
+    }
+  ],
+  "repository_required_ci": "PENDING_REFRESH"
+}

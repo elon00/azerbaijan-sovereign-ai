@@ -4,8 +4,9 @@
   "description": "Azerbaijan Sovereign Web3 + AI Architecture",
   "main": "src/sovereign_core.py",
   "scripts": {
-    "test": "python -m unittest discover -s tests -p \"*_test.py\"",
-    "reality-check": "python -m unittest discover -s tests -p \"*_test.py\""
+    "test": "python -m pytest -q",
+    "reality-check": "python -m pytest -q",
+    "test:python": "python -m pytest -q"
   },
   "keywords": [
     "web3",

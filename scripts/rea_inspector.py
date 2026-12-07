@@ -1,5 +1,8 @@
-import json, os, sys, time
+import json
+import sys
+import time
 from pathlib import Path
+
 ROOT = Path(__file__).resolve().parent.parent
 class ReaAnalyzer:
     def analyze(self):

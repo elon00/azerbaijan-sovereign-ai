@@ -1,32 +1,49 @@
+"""ML-KEM-768 and ML-DSA-65 using the cryptography backend.
+
+Keys stay in process. Key persistence, peer trust and protocol authentication
+must be supplied by the application. No hash-based substitute is available.
 """
-NIST Post-Quantum Cryptography Layer
-Implements FIPS 203 ML-KEM-768 and FIPS 204 ML-DSA-65 abstractions for sovereign protection.
-"""
-import hashlib
-import os
+from cryptography.exceptions import InvalidSignature
+from cryptography.hazmat.primitives.asymmetric import mldsa, mlkem
+
 
 class SovereignPqcEngine:
     def __init__(self, nation_iso3: str):
         self.nation_iso3 = nation_iso3
         self.algorithm_kem = "ML-KEM-768"
         self.algorithm_dsa = "ML-DSA-65"
-        self._seed = os.urandom(32)
+        self._kem = mlkem.MLKEM768PrivateKey.generate()
+        self._dsa = mldsa.MLDSA65PrivateKey.generate()
 
     def generate_sovereign_keypair(self) -> dict:
-        public_key = hashlib.sha3_256(self._seed + b":public").hexdigest()
         return {
             "nation": self.nation_iso3,
             "kem": self.algorithm_kem,
             "dsa": self.algorithm_dsa,
-            "public_key_hex": public_key,
-            "quantum_security_level": "NIST_CATEGORY_3_AES192_EQUIVALENT"
+            "public_key_hex": self._kem.public_key().public_bytes_raw().hex(),
+            "signature_public_key_hex": self._dsa.public_key().public_bytes_raw().hex(),
         }
 
     def encapsulate_secret(self, peer_public_key: str) -> dict:
-        shared_secret = hashlib.sha3_512(peer_public_key.encode() + self._seed).hexdigest()
-        ciphertext = hashlib.sha3_256(shared_secret.encode()).hexdigest()
+        key = mlkem.MLKEM768PublicKey.from_public_bytes(bytes.fromhex(peer_public_key))
+        shared_secret, ciphertext = key.encapsulate()
         return {
-            "ciphertext_hex": ciphertext,
-            "shared_secret_hex": shared_secret[:64],
-            "status": "ENCAPSULATED_PQC_SECURE"
+            "ciphertext_hex": ciphertext.hex(),
+            "shared_secret_hex": shared_secret.hex(),
+            "status": "ENCAPSULATED_PQC_SECURE",
         }
+
+    def decapsulate_secret(self, ciphertext_hex: str) -> str:
+        return self._kem.decapsulate(bytes.fromhex(ciphertext_hex)).hex()
+
+    def sign(self, message: bytes) -> str:
+        return self._dsa.sign(message).hex()
+
+    @staticmethod
+    def verify(message: bytes, signature_hex: str, trusted_public_key_hex: str) -> bool:
+        try:
+            key = mldsa.MLDSA65PublicKey.from_public_bytes(bytes.fromhex(trusted_public_key_hex))
+            key.verify(bytes.fromhex(signature_hex), message)
+        except (InvalidSignature, ValueError, TypeError):
+            return False
+        return True
