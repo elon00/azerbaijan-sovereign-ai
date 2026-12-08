@@ -73,7 +73,7 @@ jobs:
       - name: Execute Solidity regressions
         if: ${{ hashFiles('foundry.toml') != '' }}
         run: forge test -vvv
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: ${{ hashFiles('requirements.txt') != '' }}
         with:
           python-version: "3.11"
