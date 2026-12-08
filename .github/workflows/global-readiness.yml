@@ -60,7 +60,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.11"
       - name: Install dependencies & linters
@@ -97,7 +97,7 @@ jobs:
         if: ${{ needs.detect-stacks.outputs.has_node == 'true' }}
         with:
           node-version: "22"
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         if: ${{ needs.detect-stacks.outputs.has_python == 'true' }}
         with:
           python-version: "3.11"
